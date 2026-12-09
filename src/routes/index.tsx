@@ -17,7 +17,17 @@ type SpeechRecognitionLike = {
   stop: () => void;
   abort: () => void;
 };
-declare global {\n  interface Window {\n    adsonAI?: {\n      onGlobalHotkey: (callback: () => void) => () => void;\n      pasteIntoPreviousWindow: (text: string) => Promise<boolean>;\n      getShortcutStatus: () => Promise<boolean>;\n    };\n  }\n}\n\ntype SpeechWindow = Window & {
+declare global {
+  interface Window {
+    adsonAI?: {
+      onGlobalHotkey: (callback: () => void) => () => void;
+      pasteIntoPreviousWindow: (text: string) => Promise<boolean>;
+      getShortcutStatus: () => Promise<boolean>;
+    };
+  }
+}
+
+type SpeechWindow = Window & {
   SpeechRecognition?: new () => SpeechRecognitionLike;
   webkitSpeechRecognition?: new () => SpeechRecognitionLike;
 };
@@ -28,11 +38,17 @@ function AdsonAI() {
   const [text, setText] = useState("");
   const [interim, setInterim] = useState("");
   const [listening, setListening] = useState(false);
-  const [copied, setCopied] = useState(false);\n  const [pasted, setPasted] = useState(false);\n  const [desktopReady, setDesktopReady] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [pasted, setPasted] = useState(false);
+  const [desktopReady, setDesktopReady] = useState(false);
   const [error, setError] = useState("");
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
 
-  useEffect(() => {\n    const unsubscribe = window.adsonAI?.onGlobalHotkey(() => startListening());\n    window.adsonAI?.getShortcutStatus().then(setDesktopReady).catch(() => setDesktopReady(false));\n    return () => { unsubscribe?.(); recognitionRef.current?.abort(); };\n  }, []);
+  useEffect(() => {
+    const unsubscribe = window.adsonAI?.onGlobalHotkey(() => startListening());
+    window.adsonAI?.getShortcutStatus().then(setDesktopReady).catch(() => setDesktopReady(false));
+    return () => { unsubscribe?.(); recognitionRef.current?.abort(); };
+  }, []);
 
   const startListening = () => {
     const speechWindow = window as SpeechWindow;
@@ -79,7 +95,18 @@ function AdsonAI() {
     setListening(false);
   };
 
-  const pasteIntoWindows = async () => {\n    if (!text.trim() || !window.adsonAI) return;\n    try {\n      await window.adsonAI.pasteIntoPreviousWindow(text.trim());\n      setPasted(true);\n      window.setTimeout(() => setPasted(false), 2200);\n    } catch (cause) {\n      setError(cause instanceof Error ? cause.message : "Não foi possível inserir o texto na janela anterior.");\n    }\n  };\n\n  const copyText = async () => {
+  const pasteIntoWindows = async () => {
+    if (!text.trim() || !window.adsonAI) return;
+    try {
+      await window.adsonAI.pasteIntoPreviousWindow(text.trim());
+      setPasted(true);
+      window.setTimeout(() => setPasted(false), 2200);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Não foi possível inserir o texto na janela anterior.");
+    }
+  };
+
+  const copyText = async () => {
     if (!text.trim()) return;
     try {
       await navigator.clipboard.writeText(text.trim());
