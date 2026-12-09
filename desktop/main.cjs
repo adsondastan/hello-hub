@@ -17,7 +17,7 @@ function runPowerShell(script) {
 
 async function rememberForegroundWindow() {
   if (!isWindows) return;
-  const script = "Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public class AdsonWindow { [DllImport(\\"user32.dll\\")] public static extern IntPtr GetForegroundWindow(); }'; [AdsonWindow]::GetForegroundWindow().ToInt64().ToString()";
+  const script = "Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public class AdsonWindow { [DllImport(\"user32.dll\")] public static extern IntPtr GetForegroundWindow(); }'; [AdsonWindow]::GetForegroundWindow().ToInt64().ToString()";
   try {
     const handle = await runPowerShell(script);
     if (handle && handle !== "0") targetWindowHandle = handle;
@@ -82,7 +82,7 @@ async function pasteIntoPreviousWindow(text) {
   if (!targetWindowHandle) throw new Error("Não foi identificada a janela de destino. Volte à aplicação onde pretende escrever e use o atalho novamente.");
   clipboard.writeText(String(text));
   const handle = String(targetWindowHandle).replace(/[^0-9]/g, "");
-  const script = "Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public class AdsonPaste { [DllImport(\\"user32.dll\\")] public static extern bool SetForegroundWindow(IntPtr hWnd); [DllImport(\\"user32.dll\\")] public static extern bool IsWindow(IntPtr hWnd); }'; $target = [IntPtr]::new([Int64]" + handle + "); if (-not [AdsonPaste]::IsWindow($target)) { throw 'A janela de destino já não está disponível.' }; [AdsonPaste]::SetForegroundWindow($target) | Out-Null; Start-Sleep -Milliseconds 350; $ws = New-Object -ComObject WScript.Shell; $ws.SendKeys('^v')";
+  const script = "Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public class AdsonPaste { [DllImport(\"user32.dll\")] public static extern bool SetForegroundWindow(IntPtr hWnd); [DllImport(\"user32.dll\")] public static extern bool IsWindow(IntPtr hWnd); }'; $target = [IntPtr]::new([Int64]" + handle + "); if (-not [AdsonPaste]::IsWindow($target)) { throw 'A janela de destino já não está disponível.' }; [AdsonPaste]::SetForegroundWindow($target) | Out-Null; Start-Sleep -Milliseconds 350; $ws = New-Object -ComObject WScript.Shell; $ws.SendKeys('^v')";
   await runPowerShell(script);
   return true;
 }
