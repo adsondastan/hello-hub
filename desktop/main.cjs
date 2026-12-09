@@ -5,7 +5,7 @@ const path = require("node:path");
 let mainWindow;
 let targetWindowHandle = null;
 const isWindows = process.platform === "win32";
-const devUrl = process.env.ADSON_AI_URL || "http://127.0.0.1:3000";
+const devUrl = process.env.ADSON_AI_URL || "http://127.0.0.1:5173";
 
 function runPowerShell(script) {
   return new Promise((resolve, reject) => {
