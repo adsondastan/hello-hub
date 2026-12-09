@@ -1,4 +1,4 @@
-const { app, BrowserWindow, globalShortcut, ipcMain, clipboard, shell } = require("electron");
+const { app, BrowserWindow, globalShortcut, ipcMain, clipboard, shell, session } = require("electron");
 const { execFile } = require("node:child_process");
 const path = require("node:path");
 
@@ -89,6 +89,10 @@ async function pasteIntoPreviousWindow(text) {
 
 app.whenReady().then(() => {
   if (!isWindows) console.warn("ADSON AI desktop MVP is designed for Windows.");
+  session.defaultSession.setPermissionRequestHandler((_webContents, permission, callback) => {
+    callback(permission === "media");
+  });
+  session.defaultSession.setPermissionCheckHandler((_webContents, permission) => permission === "media");
   createWindow();
   const registered = globalShortcut.register("CommandOrControl+Shift+Space", activateVoiceCapture);
   if (!registered) console.error("Could not register Ctrl+Shift+Space global shortcut.");
