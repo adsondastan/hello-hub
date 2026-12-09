@@ -59,7 +59,7 @@ function AdsonAI() {
     }
     setError("");
     const recognition = new SpeechRecognition();
-    recognition.lang = "pt-MZ";
+    recognition.lang = "pt-PT"; // Better browser coverage for Mozambican Portuguese than the rarely-listed pt-MZ locale.
     recognition.continuous = true;
     recognition.interimResults = true;
     recognition.onresult = (event) => {
