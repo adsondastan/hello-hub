@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { AudioLines, Check, Clipboard, Mic, MicOff, Monitor, RotateCcw, Sparkles, Volume2, Waves } from "lucide-react";
+import { AudioLines, ArrowDownToLine, Check, Clipboard, Mic, MicOff, Monitor, RotateCcw, Sparkles, Volume2, Waves } from "lucide-react";
 
 type SpeechAlternative = { transcript: string };
 type SpeechResult = { 0: SpeechAlternative; isFinal: boolean };
@@ -17,7 +17,7 @@ type SpeechRecognitionLike = {
   stop: () => void;
   abort: () => void;
 };
-type SpeechWindow = Window & {
+declare global {\n  interface Window {\n    adsonAI?: {\n      onGlobalHotkey: (callback: () => void) => () => void;\n      pasteIntoPreviousWindow: (text: string) => Promise<boolean>;\n      getShortcutStatus: () => Promise<boolean>;\n    };\n  }\n}\n\ntype SpeechWindow = Window & {
   SpeechRecognition?: new () => SpeechRecognitionLike;
   webkitSpeechRecognition?: new () => SpeechRecognitionLike;
 };
@@ -28,11 +28,11 @@ function AdsonAI() {
   const [text, setText] = useState("");
   const [interim, setInterim] = useState("");
   const [listening, setListening] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState(false);\n  const [pasted, setPasted] = useState(false);\n  const [desktopReady, setDesktopReady] = useState(false);
   const [error, setError] = useState("");
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
 
-  useEffect(() => () => recognitionRef.current?.abort(), []);
+  useEffect(() => {\n    const unsubscribe = window.adsonAI?.onGlobalHotkey(() => startListening());\n    window.adsonAI?.getShortcutStatus().then(setDesktopReady).catch(() => setDesktopReady(false));\n    return () => { unsubscribe?.(); recognitionRef.current?.abort(); };\n  }, []);
 
   const startListening = () => {
     const speechWindow = window as SpeechWindow;
@@ -79,7 +79,7 @@ function AdsonAI() {
     setListening(false);
   };
 
-  const copyText = async () => {
+  const pasteIntoWindows = async () => {\n    if (!text.trim() || !window.adsonAI) return;\n    try {\n      await window.adsonAI.pasteIntoPreviousWindow(text.trim());\n      setPasted(true);\n      window.setTimeout(() => setPasted(false), 2200);\n    } catch (cause) {\n      setError(cause instanceof Error ? cause.message : "Não foi possível inserir o texto na janela anterior.");\n    }\n  };\n\n  const copyText = async () => {
     if (!text.trim()) return;
     try {
       await navigator.clipboard.writeText(text.trim());
@@ -99,7 +99,7 @@ function AdsonAI() {
         </div>
         <div className="side-label">ESPAÇO DE TRABALHO</div>
         <div className="side-active"><Waves size={18} /> Transcrição directa</div>
-        <div className="side-muted"><Monitor size={18} /> Integração Windows <em>Em breve</em></div>
+        <div className="side-muted"><Monitor size={18} /> Integração Windows <em>{desktopReady ? "Activa" : "Web"}</em></div>
         <div className="sidebar-bottom">
           <div className="profile-avatar">A</div>
           <div><strong>Adson</strong><small>Plano pessoal</small></div>
@@ -110,7 +110,7 @@ function AdsonAI() {
       <section className="adson-main">
         <header className="topbar">
           <div className="breadcrumb">Workspace <span>/</span> <strong>Voz para texto</strong></div>
-          <div className="secure-label"><span /> MICROFONE SOB O SEU CONTROLO</div>
+          <div className="secure-label"><span /> {desktopReady ? "ATALHO CTRL + SHIFT + ESPAÇO" : "MICROFONE SOB O SEU CONTROLO"}</div>
         </header>
 
         <div className="workspace">
@@ -148,11 +148,11 @@ function AdsonAI() {
             </div>
             <div className="transcript-actions">
               <span>{text.trim() ? text.trim().split(/\s+/).length : 0} palavras</span>
-              <button className="copy-button" onClick={copyText} disabled={!text.trim()}>{copied ? <Check size={16} /> : <Clipboard size={16} />}{copied ? "Copiado!" : "Copiar texto"}</button>
+              <div className="action-buttons">{window.adsonAI && <button className="paste-button" onClick={pasteIntoWindows} disabled={!text.trim()}>{pasted ? <Check size={16} /> : <ArrowDownToLine size={16} />}{pasted ? "Enviado!" : "Enviar para janela anterior"}</button>}<button className="copy-button" onClick={copyText} disabled={!text.trim()}>{copied ? <Check size={16} /> : <Clipboard size={16} />}{copied ? "Copiado!" : "Copiar texto"}</button></div>
             </div>
           </section>
 
-          <div className="info-note"><Volume2 size={17} /><p><strong>Como funciona nesta primeira versão:</strong> fale no microfone, reveja o texto e copie para WhatsApp, Facebook, Word ou qualquer aplicação. A escrita automática em qualquer janela do Windows será adicionada na aplicação desktop ADSON AI.</p></div>
+          <div className="info-note"><Volume2 size={17} /><p><strong>{desktopReady ? "Atalho global disponível:" : "Versão web:"}</strong> {desktopReady ? "Ctrl + Shift + Espaço activa o ADSON AI. Depois de ditar, use “Enviar para janela anterior” para inserir o texto na aplicação que estava a utilizar." : "Fale no microfone e copie o texto. Na aplicação desktop Windows, o atalho global e a inserção na janela anterior ficam disponíveis."}</p></div>
           <footer className="page-footer">ADSON AI <span>•</span> Feito para facilitar o seu dia.</footer>
         </div>
       </section>
