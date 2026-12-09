@@ -45,7 +45,7 @@ function AdsonAI() {
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
 
   useEffect(() => {
-    const unsubscribe = window.adsonAI?.onGlobalHotkey(() => startListening());
+    const unsubscribe = window.adsonAI?.onGlobalHotkey(() => document.querySelector<HTMLButtonElement>(".mic-button")?.click());
     window.adsonAI?.getShortcutStatus().then(setDesktopReady).catch(() => setDesktopReady(false));
     return () => { unsubscribe?.(); recognitionRef.current?.abort(); };
   }, []);
